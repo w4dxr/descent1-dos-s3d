@@ -1,3 +1,4 @@
+#include <string.h>
 /*
 THE COMPUTER CODE CONTAINED HEREIN IS THE SOLE PROPERTY OF PARALLAX
 SOFTWARE CORPORATION ("PARALLAX").  PARALLAX, IN DISTRIBUTING THE CODE TO
@@ -253,95 +254,53 @@ int gr_ibitblt_find_code_size( grs_bitmap * mask_bmp, int sx, int sy, int sw, in
 // Given bitmap, bmp, create code that transfers a bitmap of size sw*sh to position
 // (sx,sy) on top of bmp, only overwritting transparent pixels of the bitmap.
 
-ubyte	*gr_ibitblt_create_mask( grs_bitmap * mask_bmp, int sx, int sy, int sw, int sh, int srowsize )
+typedef struct {
+    int src_off;
+    int dst_off;
+    int len;
+} ibitblt_span_t;
+
+ubyte *gr_ibitblt_create_mask( grs_bitmap * mask_bmp, int sx, int sy, int sw, int sh, int srowsize )
 {
-	int x,y;
-	ubyte pixel;
-	int draw_mode = MODE_NONE;
-	int source_offset = 0;
-	int dest_offset = 0;
-	int num_to_draw, draw_start_source, draw_start_dest;
-	int esi, edi;
-	int code_size;
-	ubyte *code;
+    int x, y, cap = 1024, count = 0;
+    ibitblt_span_t *spans = (ibitblt_span_t *)malloc(cap * sizeof(ibitblt_span_t));
+    if (!spans) return NULL;
 
-	Assert( (!(mask_bmp->bm_flags&BM_FLAG_RLE)) );
-
-	code_size = gr_ibitblt_find_code_size( mask_bmp, sx, sy, sw, sh, srowsize );
-
-	code = malloc( code_size );
-	if ( code == NULL )
-		return NULL;
-
-	Code_pointer = code;
-
-	esi = source_offset = 0;
-	edi = dest_offset = 0;
-	draw_start_source = draw_start_dest = 0;
-
-	for ( y=sy; y<sy+sh; y++ )	{
-		for ( x=sx; x<sx+sw; x++ )	{
-			dest_offset = y*mask_bmp->bm_rowsize+x;
-			pixel = mask_bmp->bm_data[dest_offset];
-			if ( pixel!=255 )	{
-				switch ( draw_mode)	{
-				case MODE_DRAW:
-					move_and_draw( draw_start_source-esi, draw_start_dest-edi, num_to_draw );
-					esi = draw_start_source + num_to_draw;
-					edi = draw_start_dest + num_to_draw;
-					// fall through!!!
-				case MODE_NONE:
-				case MODE_SKIP:
-					break;
-				}
-				draw_mode = MODE_SKIP;
-			} else {
-				switch ( draw_mode)	{
-				case MODE_SKIP:
-				case MODE_NONE:
-					draw_start_source = source_offset;
-					draw_start_dest = dest_offset;
-					num_to_draw = 0;
-					// fall through
-				case MODE_DRAW:
-					num_to_draw++;
-					break;
-				}
-				draw_mode = MODE_DRAW;
-			}
-			source_offset++;
-		}
-		if ( draw_mode == MODE_DRAW )	{
-			move_and_draw( draw_start_source-esi, draw_start_dest-edi, num_to_draw );
-			esi = draw_start_source + num_to_draw;
-			edi = draw_start_dest + num_to_draw;
-		}
-		draw_mode = MODE_NONE;
-		source_offset += (srowsize - sw);
-	}
-	*Code_pointer++ = OPCODE_RET;
-
-	if ( Code_pointer >= &code[code_size-1] )	
-		Error( "ibitblt overwrote allocated code block\n" );
-
-	//printf( "Code is %d bytes\n", Code_pointer - code );
-
-	return code;
+    for (y = sy; y < sy + sh; y++) {
+        x = sx;
+        while (x < sx + sw) {
+            while (x < sx + sw && gr_gpixel(mask_bmp, x, y) != 255)
+                x++;
+            if (x < sx + sw) {
+                int start_x = x;
+                while (x < sx + sw && gr_gpixel(mask_bmp, x, y) == 255)
+                    x++;
+                if (count + 2 >= cap) {
+                    cap *= 2;
+                    spans = (ibitblt_span_t *)realloc(spans, cap * sizeof(ibitblt_span_t));
+                    if (!spans) return NULL;
+                }
+                spans[count].src_off = y * srowsize + start_x;
+                spans[count].dst_off = y * mask_bmp->bm_rowsize + start_x;
+                spans[count].len     = x - start_x;
+                count++;
+            }
+        }
+    }
+    spans[count].src_off = 0;
+    spans[count].dst_off = 0;
+    spans[count].len     = 0;
+    return (ubyte *)spans;
 }
-
-
-void gr_ibitblt_do_asm(char *start_si, char *start_di, ubyte * code);
-#pragma aux gr_ibitblt_do_asm parm [esi] [edi] [eax] modify [ecx edi esi eax] = \
-	"pusha"	\
-	"cld"		\
-	"call	eax"	\
-	"popa"
-
 
 void gr_ibitblt(grs_bitmap * source_bmp, grs_bitmap * dest_bmp, ubyte * mask )
 {
-	if (mask != NULL )
-		gr_ibitblt_do_asm( source_bmp->bm_data, dest_bmp->bm_data, mask );
+    ibitblt_span_t *s = (ibitblt_span_t *)mask;
+    if (!s) return;
+    while (s->len > 0) {
+        memcpy(dest_bmp->bm_data + s->dst_off, source_bmp->bm_data + s->src_off, s->len);
+        s++;
+    }
 }
 
 
@@ -373,4 +332,4 @@ void	gr_ibitblt_find_hole_size( grs_bitmap * mask_bmp, int *minx, int *miny, int
 		Error( "Bitmap for ibitblt doesn't have transparency!\n" );
 	}
 }
-
+

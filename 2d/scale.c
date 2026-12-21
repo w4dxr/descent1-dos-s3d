@@ -230,19 +230,58 @@ void scale_bitmap(grs_bitmap *bp, grs_point *vertbuf )
 
 	dtemp = f2i(clipped_u1)-f2i(clipped_u0);
 
-	if ( bp->bm_flags & BM_FLAG_RLE )	{
-		if ( (dtemp < (f2i(clipped_x1)-f2i(clipped_x0))) && (dtemp>0) )
-			scale_bitmap_cc_asm_rle(bp, dbp, dx0, dy0, dx1, dy1, clipped_u0, clipped_v0, clipped_u1, clipped_v1  );
-		else
-			scale_bitmap_asm_rle(bp, dbp, dx0, dy0, dx1, dy1, clipped_u0, clipped_v0, clipped_u1, clipped_v1  );
-	} else {
-		if ( (dtemp < (f2i(clipped_x1)-f2i(clipped_x0))) && (dtemp>0) )
-			scale_bitmap_cc_asm(bp, dbp, dx0, dy0, dx1, dy1, clipped_u0, clipped_v0, clipped_u1, clipped_v1  );
-		else
-			scale_bitmap_asm(bp, dbp, dx0, dy0, dx1, dy1, clipped_u0, clipped_v0, clipped_u1, clipped_v1  );
-	}
+	scale_bitmap_c_safe(bp, dbp, dx0, dy0, dx1, dy1, clipped_u0, clipped_v0, clipped_u1, clipped_v1);
 }
 
+
+
+extern void gr_rle_expand_scanline( ubyte *dest, ubyte *src, int x1, int x2 );
+
+static void scale_bitmap_c_safe(grs_bitmap *bp, grs_bitmap *dbp, int x0, int y0, int x1, int y1, fix u0, fix v0, fix u1, fix v1)
+{
+    static ubyte rle_row_buf[1024];
+    fix u, v, du, dv;
+    int x, y, row, last_row, i;
+    ubyte *sbits, *dbits, *row_ptr;
+    ubyte c;
+
+    if (x1 <= x0 || y1 <= y0) return;
+
+    du = (u1 - u0) / (x1 - x0);
+    dv = (v1 - v0) / (y1 - y0);
+    v = v0;
+    last_row = -1;
+
+    for (y = y0; y <= y1; y++) {
+        row = f2i(v);
+        if (row < 0) row = 0;
+        if (row >= bp->bm_h) row = bp->bm_h - 1;
+
+        if (bp->bm_flags & BM_FLAG_RLE) {
+            if (row != last_row) {
+                sbits = &bp->bm_data[4 + bp->bm_h];
+                for (i = 0; i < row; i++)
+                    sbits += (int)bp->bm_data[4 + i];
+                gr_rle_expand_scanline(rle_row_buf, sbits, 0, bp->bm_w - 1);
+                last_row = row;
+            }
+            row_ptr = rle_row_buf;
+        } else {
+            row_ptr = &bp->bm_data[bp->bm_rowsize * row];
+        }
+
+        dbits = &dbp->bm_data[dbp->bm_rowsize * y + x0];
+        u = u0;
+        for (x = x0; x <= x1; x++) {
+            c = row_ptr[f2i(u)];
+            if (c != 255)
+                *dbits = c;
+            dbits++;
+            u += du;
+        }
+        v += dv;
+    }
+}
 
 void scale_bitmap_c(grs_bitmap *source_bmp, grs_bitmap *dest_bmp, int x0, int y0, int x1, int y1, fix u0, fix v0,  fix u1, fix v1  )
 {
@@ -504,4 +543,4 @@ void rls_stretch_scanline_setup( int XDelta, int YDelta )
       }
 
 }
-
+

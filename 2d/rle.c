@@ -153,8 +153,7 @@ void gr_rle_decode( ubyte * src, ubyte * dest )
 	gr_rle_decode_asm( src, dest );
 }
 
-void rle_stosb(char *dest, int len, int color);
-#pragma aux rle_stosb = "cld rep	stosb" parm [edi] [ecx] [eax] modify exact [edi ecx];
+static void rle_stosb(char *dest, int len, int color) { if (len > 0) memset(dest, color, len); }
 
 // Given pointer to start of one scanline of rle data, uncompress it to
 // dest, from source pixels x1 to x2.
@@ -579,4 +578,4 @@ void gr_rle_expand_scanline_generic( grs_bitmap * dest, int dx, int dy, ubyte *s
 		}
 	}	
 }
-
+

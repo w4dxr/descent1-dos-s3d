@@ -214,7 +214,7 @@ _size = (_end1 - _start1)/(num_iters-1)
  jns itsok
  int 3
 itsok:
-	imul	eax,eax,dword ptr _size
+	imul	eax,eax,_size
 	add	eax,offset _start1
 ;**	dec	edi	; inc edi moved before write to separate instructions
 	jmp	eax

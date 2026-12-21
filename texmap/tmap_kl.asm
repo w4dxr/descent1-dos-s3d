@@ -229,7 +229,7 @@ _size = (_end1 - _start1)/num_iters
 	shr	ebx,8
 	mov	eax,num_iters
 	sub	eax,_loop_count
-	imul	eax,eax,dword ptr _size
+	imul	eax,eax,_size
 	add	eax,offset _start1
 	jmp	eax
 

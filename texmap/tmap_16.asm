@@ -158,7 +158,7 @@ _ok_to_do:
 _size = (_end1 - _start1)/num_iters
 	mov	eax,num_iters-1
 	sub	eax,_loop_count
-	imul	eax,eax,dword ptr _size
+	imul	eax,eax,_size
 	add	eax,offset _start1
 	jmp	eax
 

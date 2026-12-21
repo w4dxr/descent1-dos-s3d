@@ -192,7 +192,7 @@ dith_1:	mov	_fx_dl_dx2,eax
 ; get the integer by reading %bh
 	sar	ebx,8
 
-	test	_transparency_on,-1
+	test	_Transparency_on,-1
 	jne	do_transparency_ll
 
 ;; esi, ecx should be free
@@ -281,7 +281,7 @@ _size = (_end1 - _start1)/num_iters
 	sub	eax,_loop_count
 
   endif
-	imul	eax,eax,dword ptr _size
+	imul	eax,eax,_size
 	add	eax,offset _start1
 	jmp	eax
 
@@ -483,4 +483,4 @@ all_done_1:	popa
 _TEXT	ends
 
 	end
-
+
