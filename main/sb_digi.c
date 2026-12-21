@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "types.h"
+extern void hmp_midi_irq_tick(void);
 
 #define SB_MAX_VOICES 8
 #define SB_BUF_BYTES  2048
@@ -33,6 +34,7 @@ static unsigned short sb_dpmi_sel = 0;
 static unsigned long  sb_dma_phys = 0;
 static unsigned char *sb_dma_buf  = NULL;
 static volatile int   sb_half     = 0;
+static volatile int   sb_prime_left = 128;
 
 static void (__interrupt __far *sb_old_isr)(void) = NULL;
 static int sb_irq_vec = 0;
@@ -149,8 +151,14 @@ static void sb_mix_half(unsigned char *dst)
             }
             l = (l * sb_master_vol) >> 8;
             r = (r * sb_master_vol) >> 8;
-            if (l < -128) l = -128; else if (l > 127) l = 127;
-            if (r < -128) r = -128; else if (r > 127) r = 127;
+            if (sb_prime_left > 0) {
+             int p = (sb_prime_left & 1) ? 1 : -1;
+             l += p;
+             r += p;
+             sb_prime_left--;
+         }
+         if (l < -128) l = -128; else if (l > 127) l = 127;
+         if (r < -128) r = -128; else if (r > 127) r = 127;
             dst[i * 2]     = (unsigned char)(l + 128);
             dst[i * 2 + 1] = (unsigned char)(r + 128);
         }
@@ -246,8 +254,13 @@ int sb_digi_init(void)
 
     /* Start DSP playback at 11,025 Hz */
     /* Set SB Pro/SB16 mixer Master (0x22) and Voice (0x04) volume to max */
-    outp(sb_port + 0x04, 0x22); outp(sb_port + 0x05, 0xFF);
-    outp(sb_port + 0x04, 0x04); outp(sb_port + 0x05, 0xFF);
+    outp(sb_port + 0x04, 0x00); outp(sb_port + 0x05, 0x00); /* Reset mixer */
+    outp(sb_port + 0x04, 0x22); outp(sb_port + 0x05, 0xFF); /* SB Pro Master */
+    outp(sb_port + 0x04, 0x04); outp(sb_port + 0x05, 0xFF); /* SB Pro Voice */
+    outp(sb_port + 0x04, 0x30); outp(sb_port + 0x05, 0xF8); /* SB16 Master L */
+    outp(sb_port + 0x04, 0x31); outp(sb_port + 0x05, 0xF8); /* SB16 Master R */
+    outp(sb_port + 0x04, 0x32); outp(sb_port + 0x05, 0xF8); /* SB16 Voice L */
+    outp(sb_port + 0x04, 0x33); outp(sb_port + 0x05, 0xF8); /* SB16 Voice R */
     sb_dsp_write(0xD1); /* Turn speaker on */
     blk = SB_HALF_BYTES - 1;
 
@@ -300,7 +313,6 @@ void sb_digi_close(void)
         sb_old_isr = NULL;
     }
     _enable();
-
     sb_free_dma_buf();
 }
 
