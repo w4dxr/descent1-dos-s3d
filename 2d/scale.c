@@ -322,7 +322,7 @@ void scale_bitmap_asm(grs_bitmap *source_bmp, grs_bitmap *dest_bmp, int x0, int 
 	}
 }
 
-ubyte scale_rle_data[640];
+ubyte scale_rle_data[1024];
 
 void decode_row( grs_bitmap * bmp, int y )
 {

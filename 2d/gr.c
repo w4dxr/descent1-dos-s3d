@@ -1,3 +1,4 @@
+extern int vbe2_set_lfb_mode(int mode, unsigned char **out_ptr, int *out_pitch);
 /*
 THE COMPUTER CODE CONTAINED HEREIN IS THE SOLE PROPERTY OF PARALLAX
 SOFTWARE CORPORATION ("PARALLAX").  PARALLAX, IN DISTRIBUTING THE CODE TO
@@ -520,16 +521,30 @@ int gr_set_mode(int mode)
 		if (retcode !=0 ) return retcode;
 		w = 640; r = 640; h = 400; t=BM_SVGA; data = 0;
 		break;
-	case SM_640x480V:
-		retcode = gr_vesa_setmode( 0x101 ); 
-		if (retcode !=0 ) return retcode;
-		w = 640; r = 640; h = 480; t=BM_SVGA; data = 0;
+	case SM_640x480V: {
+		unsigned char *lfb_ptr = 0;
+		int lfb_pitch = 640;
+		if (vbe2_set_lfb_mode(0x101, &lfb_ptr, &lfb_pitch) == 0) {
+			w = 640; r = lfb_pitch; h = 480; t = BM_LINEAR; data = lfb_ptr;
+		} else {
+			retcode = gr_vesa_setmode( 0x101 );
+			if (retcode !=0 ) return retcode;
+			w = 640; r = 640; h = 480; t=BM_SVGA; data = 0;
+		}
 		break;
-	case SM_800x600V:
-		retcode = gr_vesa_setmode( 0x103 ); 
-		if (retcode !=0 ) return retcode;
-		w = 800; r = 800; h = 600; t=BM_SVGA; data = 0;
+	}
+	case SM_800x600V: {
+		unsigned char *lfb_ptr = 0;
+		int lfb_pitch = 800;
+		if (vbe2_set_lfb_mode(0x103, &lfb_ptr, &lfb_pitch) == 0) {
+			w = 800; r = lfb_pitch; h = 600; t = BM_LINEAR; data = lfb_ptr;
+		} else {
+			retcode = gr_vesa_setmode( 0x103 );
+			if (retcode !=0 ) return retcode;
+			w = 800; r = 800; h = 600; t=BM_SVGA; data = 0;
+		}
 		break;
+	}
 	case SM_1024x768V:
 		retcode = gr_vesa_setmode( 0x105 ); 
 		if (retcode !=0 ) return retcode;
@@ -670,7 +685,7 @@ int gr_init(int mode)
 
 	// Set flags indicating that this is installed.
 	gr_installed = 1;
-	atexit(gr_close);
+	atexit((void (*)(void))gr_close);
 
 	return 0;
 }
@@ -723,4 +738,4 @@ int gr_check_mode(int mode)
 	}
 	return 11;
 }
-
+

@@ -709,8 +709,8 @@ static char copyright[] = "DESCENT   COPYRIGHT (C) 1994,1995 PARALLAX SOFTWARE C
 #include "gameseq.h"
 
 #ifdef EDITOR
-#include "editor\editor.h"
-#include "editor\kdefs.h"
+#include "editor/editor.h"
+#include "editor/kdefs.h"
 #endif
 
 #include "vers_id.h"
@@ -1135,7 +1135,7 @@ int main(int argc,char **argv)
 	if (!dpmi_lock_region(&descent_critical_errcode,sizeof(unsigned)))	{
 		Error( "Unable to lock critial error handler" );
 	}
-	_harderr((void *) descent_critical_error_handler );
+	_harderr((int (__far *)(unsigned, unsigned, unsigned __far *)) descent_critical_error_handler );
 	//Above line modified by KRB, added (void *) cast
 	//for the compiler.
 
@@ -1501,7 +1501,14 @@ int main(int argc,char **argv)
 			use_double_buffer = 1;
 		}
 
-		if (!Game_simuleyes_flag && FindArg( "-640x480" ))	{
+		if (!Game_simuleyes_flag && FindArg( "-800x600" )) {
+			if (Inferno_verbose) printf( "Using 800x600 VESA...\n" );
+			screen_mode = SM_800x600V;
+			screen_width = 800;
+			screen_height = 600;
+			screen_compatible = 0;
+			use_double_buffer = 1;
+		} else if (!Game_simuleyes_flag && FindArg( "-640x480" ))	{
 			if (Inferno_verbose) printf( "Using 640x480 VESA...\n" );
 			screen_mode = SM_640x480V; 
 			screen_width = 640;	
@@ -1689,7 +1696,7 @@ int main(int argc,char **argv)
 		case FMODE_EDITOR:
 			keyd_editor_mode = 1;
 			editor();
-			_harderr( (void *)descent_critical_error_handler );		// Reinstall game error handler
+			_harderr((int (__far *)(unsigned, unsigned, unsigned __far *))descent_critical_error_handler );		// Reinstall game error handler
 			if ( Function_mode == FMODE_GAME ) {
 				Game_mode = GM_EDITOR;
 				editor_reset_stuff_on_level();
