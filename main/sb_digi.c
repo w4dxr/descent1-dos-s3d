@@ -8,8 +8,8 @@
 extern void hmp_midi_irq_tick(void);
 
 #define SB_MAX_VOICES 8
-#define SB_BUF_BYTES  2048
-#define SB_HALF_BYTES 1024
+#define SB_BUF_BYTES  512
+#define SB_HALF_BYTES 256
 
 typedef struct {
     const ubyte *data;
@@ -191,6 +191,8 @@ static void __interrupt __far sb_irq_handler(void)
     if (sb_irq >= 8)
         outp(0xA0, 0x20);
     outp(0x20, 0x20);
+
+    hmp_midi_irq_tick();
 }
 
 int sb_digi_init(void)
@@ -261,6 +263,9 @@ int sb_digi_init(void)
     outp(sb_port + 0x04, 0x31); outp(sb_port + 0x05, 0xF8); /* SB16 Master R */
     outp(sb_port + 0x04, 0x32); outp(sb_port + 0x05, 0xF8); /* SB16 Voice L */
     outp(sb_port + 0x04, 0x33); outp(sb_port + 0x05, 0xF8); /* SB16 Voice R */
+    outp(sb_port + 0x04, 0x26); outp(sb_port + 0x05, 0xFF); /* SB Pro FM */
+    outp(sb_port + 0x04, 0x34); outp(sb_port + 0x05, 0xF8); /* SB16 FM L */
+    outp(sb_port + 0x04, 0x35); outp(sb_port + 0x05, 0xF8); /* SB16 FM R */
     sb_dsp_write(0xD1); /* Turn speaker on */
     blk = SB_HALF_BYTES - 1;
 

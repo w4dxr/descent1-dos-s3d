@@ -29,6 +29,7 @@ extern void hmp_midi_close(void);
 extern int  hmp_midi_play(const char *filename, int loop);
 extern void hmp_midi_stop(void);
 extern void hmp_midi_set_volume(int vol_0_to_127);
+extern void hmp_midi_load_banks(const char *melodic_file, const char *drum_file);
 
 int digi_driver_board        = 0;
 int digi_driver_port         = 0;
@@ -82,9 +83,9 @@ int digi_init_midi(void)
 {
     if (FindArg("-nomusic"))
         return 0;
-    if (hmp_midi_init(0x330)) {
+    if (hmp_midi_init(FindArg("-gm") ? 0x330 : 0x388)) {
         digi_midi_type = 1;
-        digi_midi_port = 0x330;
+        digi_midi_port = 0x388;
         hmp_midi_set_volume(midi_volume);
     }
     return 0;
@@ -216,12 +217,11 @@ void digi_stop_current_song(void) { hmp_midi_stop(); }
 
 void digi_play_midi_song(char *filename, char *melodic_bank, char *drum_bank, int loop)
 {
-    (void)melodic_bank;
-    (void)drum_bank;
     if (!filename || !filename[0]) {
         hmp_midi_stop();
         return;
     }
+    hmp_midi_load_banks("melodic.bnk", "drum.bnk");
     hmp_midi_play(filename, loop);
 }
 
