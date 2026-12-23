@@ -354,7 +354,7 @@ int matt_find_connect_side(int seg0,int seg1)
 	return -1;
 }
 
-free_endlevel_data()
+void free_endlevel_data()
 {
 	if (terrain_bm_instance.bm_data)
 		free(terrain_bm_instance.bm_data);
@@ -780,7 +780,7 @@ do_endlevel_frame()
 
 				Viewer = endlevel_camera = &Objects[objnum];
 
-				select_cockpit(CM_LETTERBOX);
+				/* select_cockpit(CM_LETTERBOX); */
 
 				fly_objects[1] = fly_objects[0];
 				fly_objects[1].obj = endlevel_camera;
@@ -1723,4 +1723,4 @@ vm_vec_copy_scale(&satellite_upvec,&tm.uvec,SATELLITE_HEIGHT);
 }
 
 
-
+
