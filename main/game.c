@@ -1,3 +1,4 @@
+extern void gauges_reset_s3d_cache(void);
 /*
 THE COMPUTER CODE CONTAINED HEREIN IS THE SOLE PROPERTY OF PARALLAX
 SOFTWARE CORPORATION ("PARALLAX").  PARALLAX, IN DISTRIBUTING THE CODE TO
@@ -336,6 +337,7 @@ static char rcsid[] = "$Id: game.c 2.36 1996/01/05 16:52:05 john Exp $";
 #include "weapon.h"
 #include "sounds.h"
 #include "args.h"
+#include "s3d_rend.h"
 #include "gameseq.h"
 #include "automap.h"
 #include "text.h"
@@ -376,7 +378,7 @@ static char rcsid[] = "$Id: game.c 2.36 1996/01/05 16:52:05 john Exp $";
 #include "vfx.h"
 
 #ifdef EDITOR
-#include "editor\editor.h"
+#include "editor/editor.h"
 #endif
 
 //#define _MARK_ON 1
@@ -597,7 +599,7 @@ void reset_palette_add()
 }
 
 
-game_show_warning(char *s)
+void game_show_warning(char *s)
 {
 
 	if (!((Game_mode & GM_MULTI) && (Function_mode == FMODE_GAME)))
@@ -635,7 +637,7 @@ void update_cockpits(int force_redraw)
 		return;
 
 	//Redraw the on-screen cockpit bitmaps
-	if (VR_render_mode != VR_NONE )	return;
+	if (VR_render_mode != VR_NONE && !S3d_active )	return;
 
 	switch( Cockpit_mode )	{
 	case CM_FULL_COCKPIT:
@@ -677,24 +679,28 @@ void init_cockpit()
 
 	//Initialize the on-screen canvases
 
-	if ( VR_render_mode != VR_NONE )
+	if ( VR_render_mode != VR_NONE && !S3d_active )
 		Cockpit_mode = CM_FULL_SCREEN;
 
 	if ( VR_screen_mode != SM_320x200C )	{		// This really should be 'if VR_screen_mode isn't linear'
 		// We can only use cockpit or rearview mode in mode 13h
 		//if ( (Cockpit_mode==CM_FULL_COCKPIT) || (Cockpit_mode==CM_REAR_VIEW) )	{
 		//	if (Game_window_h > max_window_h)			//too big for scalable
-		//		Cockpit_mode = CM_FULL_SCREEN;
+		//		if (!S3d_active)
+			if (!S3d_active)
+				Cockpit_mode = CM_FULL_SCREEN;
 		//	else
 		//		Cockpit_mode = CM_STATUS_BAR;
 		//}
 		//if ( (grd_curscreen->sc_w > 320) || (VR_use_paging) )
 		//		Cockpit_mode = CM_FULL_SCREEN;
-		Cockpit_mode = CM_FULL_SCREEN;
+		if (!S3d_active)
+			Cockpit_mode = CM_FULL_SCREEN;
 	}
 
 	if ( Screen_mode == SCREEN_EDITOR )
-		Cockpit_mode = CM_FULL_SCREEN;
+		if (!S3d_active)
+			Cockpit_mode = CM_FULL_SCREEN;
 
 	gr_set_curfont( GAME_FONT );
 
@@ -769,6 +775,7 @@ void reset_cockpit()
 
 void HUD_clear_messages();
 
+
 toggle_cockpit()
 {
 	int new_mode;
@@ -783,6 +790,12 @@ toggle_cockpit()
 			break;
 
 		case CM_STATUS_BAR:
+				if (Rear_view)
+					return;
+				if (S3d_active) {
+					new_mode = CM_FULL_SCREEN;
+					break;
+				}
 		case CM_FULL_SCREEN:
 			if (Rear_view)
 				return;
@@ -1070,6 +1083,7 @@ int set_screen_mode(int sm)
 
 	switch( Screen_mode )	{
 	case SCREEN_MENU:
+		if (S3d_active) s3d_close();
 
 		if (grd_curscreen->sc_mode != SM_320x200C)	{
 			if (gr_set_mode(SM_320x200C)) Error("Cannot set screen mode for game!");
@@ -1093,6 +1107,11 @@ int set_screen_mode(int sm)
 				else
 					Error( "Cannot set screen mode for game!\nMake sure that you have a VESA driver loaded\nthat can display 640x480 in 256 colors.\n" );
 			}
+		if (S3d_enabled && !S3d_active) {
+			if (s3d_init() != 0) {
+				S3d_enabled = 0;
+			}
+		}
 
 		if ( Game_3dmax_flag )
 			game_3dmax_on();
@@ -1110,7 +1129,8 @@ int set_screen_mode(int sm)
 				max_window_h = grd_curscreen->sc_h - GameBitmaps[cockpit_bitmap[CM_STATUS_BAR].index].bm_h;
 			}
 		} else {
-			Cockpit_mode = CM_FULL_SCREEN;
+			if (!S3d_active)
+				Cockpit_mode = CM_FULL_SCREEN;
 		}		
 		gr_init_sub_canvas( &VR_screen_pages[0], &grd_curscreen->sc_canvas, 0, 0, grd_curscreen->sc_w, grd_curscreen->sc_h );
 		if ( VR_use_paging )
@@ -1853,6 +1873,8 @@ game_render_frame_stereo_interlaced()
 
 
 //render a frame for the game
+extern int Cockpit_mode;
+
 void game_render_frame_mono(void)
 {
 	grs_canvas Screen_3d_window;
@@ -1866,6 +1888,111 @@ void game_render_frame_mono(void)
 		gr_set_current_canvas(&VR_render_sub_buffer[0]);
 	else	{
 		gr_set_current_canvas(&Screen_3d_window);
+	}
+
+	if (S3d_active) {
+		s3d_begin_frame();
+		render_frame(0);
+		if (!Endlevel_sequence)
+		        game_draw_hud_stuff();
+
+		s3d_set_endlevel_active(Endlevel_sequence);
+		s3d_cockpit_active = 0;
+		if (!Endlevel_sequence && (Cockpit_mode == CM_FULL_COCKPIT || Cockpit_mode == CM_STATUS_BAR) && !(Game_mode & GM_MULTI) && grd_curcanv->cv_bitmap.bm_w > 0 && grd_curcanv->cv_bitmap.bm_h > 0) {
+			grs_bitmap *cbm = &GameBitmaps[cockpit_bitmap[Cockpit_mode].index];
+			unsigned char *save_d0 = VR_screen_pages[0].cv_bitmap.bm_data;
+			unsigned char *save_d1 = VR_screen_pages[1].cv_bitmap.bm_data;
+			int save_r0 = VR_screen_pages[0].cv_bitmap.bm_rowsize;
+			int save_r1 = VR_screen_pages[1].cv_bitmap.bm_rowsize;
+			grs_canvas *save_canv = grd_curcanv;
+
+			memset(s3d_cockpit_buf, 255, sizeof(s3d_cockpit_buf));
+			PIGGY_PAGE_IN(cockpit_bitmap[Cockpit_mode]);
+			if (cbm->bm_data && cbm->bm_w > 0 && cbm->bm_h > 0) {
+				int y, x;
+				int copy_h = (cbm->bm_h < 200) ? cbm->bm_h : 200;
+				int start_y = (Cockpit_mode == CM_STATUS_BAR) ? (200 - copy_h) : 0;
+				if (cbm->bm_flags & BM_FLAG_RLE) {
+				    grs_bitmap tmp_bm;
+				    unsigned char *tmp_buf = (unsigned char *)malloc((size_t)cbm->bm_w * cbm->bm_h);
+				    if (tmp_buf) {
+				        memset(&tmp_bm, 0, sizeof(tmp_bm));
+				        tmp_bm.bm_w = cbm->bm_w;
+				        tmp_bm.bm_h = cbm->bm_h;
+				        tmp_bm.bm_type = BM_LINEAR;
+				        tmp_bm.bm_rowsize = cbm->bm_w;
+				        tmp_bm.bm_data = tmp_buf;
+				        gr_bm_ubitblt(cbm->bm_w, cbm->bm_h, 0, 0, 0, 0, cbm, &tmp_bm);
+				        for (y = 0; y < copy_h; y++) {
+				            unsigned char *sr = tmp_buf + y * cbm->bm_w;
+				            unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
+				            for (x = 0; x < 320; x++) {
+				                unsigned char px = sr[(x * cbm->bm_w) / 320];
+				                if (px != 255) dr[x] = px;
+				            }
+				        }
+				        free(tmp_buf);
+				    }
+				} else {
+				    for (y = 0; y < copy_h; y++) {
+				        unsigned char *sr = cbm->bm_data + y * cbm->bm_rowsize;
+				        unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
+				        for (x = 0; x < 320; x++) {
+				            unsigned char px = sr[(x * cbm->bm_w) / 320];
+				            if (px != 255) dr[x] = px;
+				        }
+				    }
+				}
+			}
+
+			VR_screen_pages[0].cv_bitmap.bm_data = s3d_cockpit_buf;
+			VR_screen_pages[1].cv_bitmap.bm_data = s3d_cockpit_buf;
+			VR_screen_pages[0].cv_bitmap.bm_rowsize = 320;
+			VR_screen_pages[1].cv_bitmap.bm_rowsize = 320;
+
+#ifndef SHAREWARE
+			if (Newdemo_state == ND_STATE_PLAYBACK)
+				Game_mode = Newdemo_game_mode;
+#endif
+			gauges_reset_s3d_cache();
+			render_gauges();
+#ifndef SHAREWARE
+			if (Newdemo_state == ND_STATE_PLAYBACK)
+				Game_mode = GM_NORMAL;
+#endif
+
+			{
+				static unsigned char rbuf[320 * 200];
+				grs_canvas ret_canv;
+				memset(rbuf, 255, sizeof(rbuf));
+				gr_init_canvas(&ret_canv, rbuf, BM_LINEAR, 320, 200);
+				gr_set_current_canvas(&ret_canv);
+				show_reticle(0);
+				gr_set_current_canvas(save_canv);
+				{
+					int dy = (Cockpit_mode == CM_STATUS_BAR) ? -14 : 0;
+					int ry, rx;
+					for (ry = 75; ry < 130; ry++) {
+						int ty = ry + dy;
+						if (ty < 0 || ty >= 158) continue;
+						for (rx = 135; rx < 185; rx++) {
+							unsigned char c = rbuf[ry * 320 + rx];
+							if (c != 255)
+								s3d_cockpit_buf[ty * 320 + rx] = c;
+						}
+					}
+				}
+			}
+			VR_screen_pages[0].cv_bitmap.bm_data = save_d0;
+			VR_screen_pages[1].cv_bitmap.bm_data = save_d1;
+			VR_screen_pages[0].cv_bitmap.bm_rowsize = save_r0;
+			VR_screen_pages[1].cv_bitmap.bm_rowsize = save_r1;
+			gr_set_current_canvas(save_canv);
+			s3d_cockpit_active = 1;
+		}
+
+		s3d_end_frame();
+		return;
 	}
 
 	render_frame(0);
