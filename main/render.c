@@ -333,7 +333,7 @@ static char rcsid[] = "$Id: render.c 2.5 1995/12/19 15:31:36 john Exp $";
 #define	INITIAL_LOCAL_LIGHT	(F1_0/4)		// local light value in segment of occurence (of light emission)
 
 #ifdef EDITOR
-#include "editor\editor.h"
+#include "editor/editor.h"
 #endif
 
 //used for checking if points have been rotated
@@ -1644,7 +1644,7 @@ build_object_lists(int n_segs)
 
 			//now call qsort
 
-			qsort(sort_list,n_sort_items,sizeof(*sort_list),sort_func);
+			qsort(sort_list,n_sort_items,sizeof(*sort_list),(int (__watcall *)(const void *, const void *))sort_func);
 
 			//now copy back into list
 
@@ -2262,4 +2262,4 @@ int find_seg_side_face(short x,short y,int *seg,int *side,int *face,int *poly)
 }
 
 #endif
-
+

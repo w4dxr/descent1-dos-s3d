@@ -21,7 +21,7 @@ MAIN_NAMES=(
     scores object laser physics bm
     menu gamesave switch effects texmerge polyobj
     gamemine fireball ai aipath hostage
-    powerup fuelcen digi sb_digi render hash piggy args
+    powerup fuelcen digi sb_digi hmp_midi s3d_rend render hash piggy args
     gameseg wall collide lighting
     robot morph vclip weapon fvi newdemo titles
     vfx gameseq controls automap text
@@ -45,7 +45,7 @@ LIBS=(
     "$ROOT/lib/div0.lib"
     "$ROOT/lib/div0.lib"
     "$ROOT/lib/misc.lib"
-    "$ROOT/lib/texmap.lib"
+    "$ROOT/lib/texmap.lib" "$ROOT/lib/s3dtkwrr.lib"
 )
 
 pushd "$ROOT/main" > /dev/null

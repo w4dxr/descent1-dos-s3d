@@ -1286,6 +1286,23 @@ void init_gauges()
 	cloak_fade_state = 0;
 }
 
+void gauges_reset_s3d_cache(void)
+{
+        int i;
+
+        for (i = 0; i < 2; i++) {
+                old_score[i] = -99;
+                old_energy[i] = -1;
+                old_shields[i] = -1;
+                old_flags[i] = -1;
+                old_cloak[i] = -1;
+                old_lives[i] = -1;
+                old_weapon[0][i] = old_weapon[1][i] = -1;
+                old_ammo_count[0][i] = old_ammo_count[1][i] = -1;
+        }
+}
+
+
 void draw_energy_bar(int energy)
 {
 	int not_energy;
@@ -2280,4 +2297,4 @@ void update_laser_weapon_info(void)
 		old_weapon[0][VR_current_page] = -1;
 }
 
-
+
