@@ -1,3 +1,7 @@
+extern int S3d_active;
+extern int S3d_enabled;
+extern int s3d_init(void);
+extern void s3d_close(void);
 /*
 THE COMPUTER CODE CONTAINED HEREIN IS THE SOLE PROPERTY OF PARALLAX
 SOFTWARE CORPORATION ("PARALLAX").  PARALLAX, IN DISTRIBUTING THE CODE TO
@@ -521,15 +525,15 @@ static char rcsid[] = "$Id: newmenu.c 2.8 1995/05/26 16:16:28 john Exp $";
 #define NORMAL_FONT  	(Gamefonts[GFONT_MEDIUM_1])
 #define TEXT_FONT  		(Gamefonts[GFONT_MEDIUM_3])
 
-#define NORMAL_CHECK_BOX	""
-#define CHECKED_CHECK_BOX	"‚"
+#define NORMAL_CHECK_BOX	"ï¿½"
+#define CHECKED_CHECK_BOX	"ï¿½"
 #define NORMAL_RADIO_BOX	""
-#define CHECKED_RADIO_BOX	"€"
+#define CHECKED_RADIO_BOX	"ï¿½"
 #define CURSOR_STRING		"_"
-#define SLIDER_LEFT			"ƒ"		// 131
-#define SLIDER_RIGHT			"„"		// 132
-#define SLIDER_MIDDLE		"…"		// 133
-#define SLIDER_MARKER		"†"		// 134
+#define SLIDER_LEFT			"ï¿½"		// 131
+#define SLIDER_RIGHT			"ï¿½"		// 132
+#define SLIDER_MIDDLE		"ï¿½"		// 133
+#define SLIDER_MARKER		"ï¿½"		// 134
 
 int Newmenu_first_time = 1;
 //--unused-- int Newmenu_fade_in = 1;
@@ -576,7 +580,7 @@ void nm_draw_background(int x1, int y1, int x2, int y2 )
 	if (Newmenu_first_time)	{
 		int pcx_error;
 		ubyte newpal[768];
-		atexit( newmenu_close );
+		atexit((void (*)(void))newmenu_close);
 		Newmenu_first_time = 0;
 
 		nm_background.bm_data=NULL;		
@@ -819,6 +823,17 @@ void draw_item( bkg * b, newmenu_item *item, int is_current )
 		item->saved_text[item->value+1+strlen(item->text)+1] = SLIDER_MARKER[0];
 		
 		nm_string_slider( b, item->w, item->x, item->y, item->saved_text );
+            {
+                int span = (item->max_value - item->min_value > 0) ? (item->max_value - item->min_value) : 1;
+                int pos = ((item->value - item->min_value) * 60) / span;
+                int sx = 236;
+                int sy = item->y;
+                if (sx < item->x + 4) sx = item->x + 4;
+                gr_setcolor(BM_XRGB(28, 28, 28));
+                gr_rect(sx, sy + 4, sx + 60, sy + 6);
+                gr_setcolor(BM_XRGB(63, 52, 0));
+                gr_rect(sx + pos - 2, sy + 1, sx + pos + 2, sy + 9);
+            }
 		}
 		break;
 	case NM_TYPE_INPUT_MENU:
@@ -835,8 +850,20 @@ void draw_item( bkg * b, newmenu_item *item, int is_current )
 		nm_string( b, item->w, item->x, item->y, item->text );
 		if (item->value)
 			nm_rstring( b,item->right_offset,item->x, item->y, CHECKED_CHECK_BOX );
-		else														  
-			nm_rstring( b,item->right_offset,item->x, item->y, NORMAL_CHECK_BOX );
+		else
+                nm_rstring( b,item->right_offset,item->x, item->y, NORMAL_CHECK_BOX );
+        {
+            int bx = 288;
+            int by = item->y + 1;
+            gr_setcolor(BM_XRGB(45, 45, 45));
+            gr_rect(bx, by, bx + 8, by + 8);
+            gr_setcolor(BM_XRGB(0, 0, 0));
+            gr_rect(bx + 1, by + 1, bx + 7, by + 7);
+            if (item->value) {
+                gr_setcolor(BM_XRGB(0, 60, 0));
+                gr_rect(bx + 2, by + 2, bx + 6, by + 6);
+            }
+        }
 		break;
 	case NM_TYPE_RADIO:
 		nm_string( b, item->w, item->x, item->y, item->text );
@@ -908,7 +935,23 @@ int newmenu_do2( char * title, char * subtitle, int nitems, newmenu_item * item,
 	return newmenu_do3( title, subtitle, nitems, item, subfunction, citem, filename, -1, -1 );
 }
 
+static int newmenu_do3_inner( char * title, char * subtitle, int nitems, newmenu_item * item, void (*subfunction)(int nitems,newmenu_item * items, int * last_key, int citem), int citem, char * filename, int width, int height );
+
 int newmenu_do3( char * title, char * subtitle, int nitems, newmenu_item * item, void (*subfunction)(int nitems,newmenu_item * items, int * last_key, int citem), int citem, char * filename, int width, int height )
+{
+    int was_s3d = S3d_active;
+    int ret;
+    if (was_s3d) {
+        s3d_close();
+        grd_curscreen->sc_mode = -1;
+        gr_set_mode(SM_320x200C);
+        gr_palette_load(gr_palette);
+    }
+    ret = newmenu_do3_inner(title, subtitle, nitems, item, subfunction, citem, filename, width, height);
+    return ret;
+}
+
+static int newmenu_do3_inner( char * title, char * subtitle, int nitems, newmenu_item * item, void (*subfunction)(int nitems,newmenu_item * items, int * last_key, int citem), int citem, char * filename, int width, int height )
 {
 	int old_keyd_repeat, done;
 	int  choice,old_choice,i,j,x,y,w,h,aw, tw, th, twidth,fm,right_offset;
@@ -2163,4 +2206,4 @@ int newmenu_filelist( char * title, char * filespec, char * filename )
 	return 0;
 }
 
-
+

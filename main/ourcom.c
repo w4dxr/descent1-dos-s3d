@@ -193,7 +193,7 @@ com_enable () // Detect and enable the COM port selected by the user
 	
 	outp(com_port+1, 0x03); /* RxRDY and TBE are enabled */
 
-	atexit(com_disable);
+	atexit((void (*)(void))com_disable);
 
 	_enable();
 
@@ -836,4 +836,4 @@ void modem_answer(void)
 
 }
 
-
+

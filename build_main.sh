@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$PATH:/home/jh/openwatcom/binw"
 
 USE_CW=1
 EXTRA_ARGS=()
@@ -75,8 +76,23 @@ echo "=== Linking descentr.exe ==="
 if [ "$USE_CW" -eq 1 ] && [ -x ./link_cw.sh ]; then
     ./link_cw.sh "$PWD/descentr.exe"
 else
-    wcl386 -l=dos4g -fe=descentr.exe "${OBJS[@]}" "${LIBS[@]}"
+    wcl386 -l=causeway -fe=descentr.exe "${OBJS[@]}" "${LIBS[@]}"
 fi
 
 popd > /dev/null
 ls -lh "$ROOT/descentr.exe"
+
+# === AUTO_MOPY_FLOPPY ===
+XFER_IMG="/home/jh/descent_xfer.img"
+if [ -f "main/descentr.exe" ]; then
+    cp -f main/descentr.exe ./descentr.exe
+fi
+if [ -f "descentr.exe" ] && [ -f "$XFER_IMG" ] && command -v mcopy >/dev/null 2>&1; then
+    echo "=== Updating $XFER_IMG ==="
+    if [ -f "test_s3d.bat" ]; then
+        mcopy -o -i "$XFER_IMG" descentr.exe test_s3d.bat ::/
+    else
+        mcopy -o -i "$XFER_IMG" descentr.exe ::/
+    fi
+    mdir -i "$XFER_IMG" ::/
+fi

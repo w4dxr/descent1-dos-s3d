@@ -52,7 +52,7 @@ void nfile_init()
 	if ( nfile_initialized ) return;
 	nfile_initialized = 1;
 	
-	atexit( nfile_close );
+	atexit((void (*)(void))nfile_close);
 
 	// Init....
 }
@@ -70,4 +70,4 @@ int nfilelength( char * name )
 }
 
 
-
+

@@ -47,7 +47,7 @@ static char rcsid[] = "$Id: objfly.c 2.0 1995/02/27 11:31:00 john Exp $";
 
 #include "inferno.h"
 #include "game.h"
-#include "editor\editor.h"
+#include "editor/editor.h"
 #include "error.h"
 
 #define MIN_D 0x100

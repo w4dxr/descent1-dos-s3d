@@ -156,7 +156,7 @@ static char rcsid[] = "$Id: aipath.c 2.0 1995/02/27 11:30:48 john Exp $";
 #include "fvi.h"
 #include "physics.h"
 #include "wall.h"
-#include "editor\editor.h"
+#include "editor/editor.h"
 #include "player.h"
 #include "fireball.h"
 #include "game.h"
@@ -1164,7 +1164,7 @@ void ai_path_garbage_collect(void)
 		}
 	}
 
-	qsort(object_list, num_path_objects, sizeof(object_list[0]), path_index_compare);
+	qsort(object_list, num_path_objects, sizeof(object_list[0]), (int (*)(const void *, const void *))path_index_compare);
 
 	for (objind=0; objind < num_path_objects; objind++) {
 		object		*objp;
@@ -1594,4 +1594,4 @@ void check_create_player_path(void)
 //					DEBUG FUNCTIONS ENDED
 //	----------------------------------------------------------------------------------------------------------
 
-
+

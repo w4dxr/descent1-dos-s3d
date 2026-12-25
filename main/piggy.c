@@ -466,7 +466,7 @@ void count_colors( int bnum, grs_bitmap * bmp )
 	quantize_colors( bnum, bmp );
 
 	if ( count_file == NULL )	{
-		atexit( close_count_file );
+		atexit((void (*)(void))close_count_file);
 		count_file = fopen( "bitmap.cnt", "wt" );
 	}
 	for (i=0; i<256; i++ )
@@ -753,7 +753,7 @@ int piggy_init()
 	
 	mprintf(( 0, "\nBitmaps: %d KB   Sounds: %d KB\n", Piggy_bitmap_cache_size/1024, sbytes/1024 ));
 
-	atexit(piggy_close_file);
+	atexit((void (*)(void))piggy_close_file);
 
 //	mprintf( (0, "<<<<Paging in all piggy bitmaps...>>>>>" ));
 //	for (i=0; i < Num_bitmap_files; i++ )	{

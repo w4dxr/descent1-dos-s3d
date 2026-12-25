@@ -186,7 +186,7 @@ static char rcsid[] = "$Id: medwall.c 2.0 1995/02/27 11:35:47 john Exp $";
 
 #include "medwall.h"
 #include "inferno.h"
-#include "editor\editor.h"
+#include "editor/editor.h"
 #include "segment.h"
 #include "error.h"
 #include "gameseg.h"
@@ -194,7 +194,7 @@ static char rcsid[] = "$Id: medwall.c 2.0 1995/02/27 11:35:47 john Exp $";
 #include "textures.h"
 #include "screens.h"
 #include "switch.h"
-#include "editor\eswitch.h"
+#include "editor/eswitch.h"
 
 #include "texmerge.h"
 #include "medrobot.h"
@@ -1543,4 +1543,3 @@ void check_wall_validity(void)
 	}
 }
 
-

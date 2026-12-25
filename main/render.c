@@ -487,7 +487,7 @@ void draw_3d_reticle(fix eye_offset)
 		reticle_canvas = gr_create_canvas(64,64);
 		if ( !reticle_canvas )
 			Error( "Couldn't malloc reticle_canvas" );
-		atexit( free_reticle_canvas );
+		atexit((void (*)(void))free_reticle_canvas);
 		reticle_canvas->cv_bitmap.bm_selector = 0;
 		reticle_canvas->cv_bitmap.bm_flags = BM_FLAG_TRANSPARENT;
 	}

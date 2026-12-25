@@ -97,7 +97,7 @@ static char rcsid[] = "$Id: flyby.c 2.0 1995/02/27 11:33:03 john Exp $";
 
 #include "inferno.h"
 #include "game.h"
-#include "editor\editor.h"
+#include "editor/editor.h"
 #include "error.h"
 
 
