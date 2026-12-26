@@ -1844,6 +1844,11 @@ show_reticle(int force_big_one)
 
 	x = grd_curcanv->cv_w/2;
 	y = grd_curcanv->cv_h/2;
+	{
+		extern int S3d_active;
+		if (S3d_active && Cockpit_mode == CM_STATUS_BAR && grd_curcanv->cv_h == 200)
+			y = 84;
+	}
 
 	laser_ready = allowed_to_fire_laser();
 	missile_ready = allowed_to_fire_missile();

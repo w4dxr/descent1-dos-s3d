@@ -652,7 +652,7 @@ static void s3d_blit_hud_messages_to_cockpit(unsigned char *buf)
     extern char HUD_messages[4][155];
     extern grs_font *Gamefonts[];
     grs_canvas c, *prev = grd_curcanv;
-    grs_font *fnt = Gamefonts[1] ? Gamefonts[1] : Gamefonts[0];
+    grs_font *fnt = Gamefonts[4] ? Gamefonts[4] : (Gamefonts[1] ? Gamefonts[1] : Gamefonts[0]);
     unsigned char green = s3d_hud_green_idx();
     int i, y = 20, y_min = 20, y_max = 20;
     if (!buf || HUD_nmessages < 1 || !fnt) return;
@@ -1971,7 +1971,7 @@ void game_render_frame_mono(void)
 			grs_canvas *save_canv = grd_curcanv;
 
 			memset(s3d_cockpit_buf, 255, sizeof(s3d_cockpit_buf));
-				s3d_blit_hud_messages_to_cockpit(s3d_cockpit_buf);
+				/* handled at 1:1 scale by s3d_blit_hud() */
 			PIGGY_PAGE_IN(cockpit_bitmap[Cockpit_mode]);
 			if (cbm->bm_data && cbm->bm_w > 0 && cbm->bm_h > 0) {
 				int y, x;
@@ -1989,11 +1989,12 @@ void game_render_frame_mono(void)
 				        tmp_bm.bm_data = tmp_buf;
 				        gr_bm_ubitblt(cbm->bm_w, cbm->bm_h, 0, 0, 0, 0, cbm, &tmp_bm);
 				        for (y = 0; y < copy_h; y++) {
-				            unsigned char *sr = tmp_buf + y * cbm->bm_w;
+				            int src_y = y;
+				            unsigned char *sr = tmp_buf + src_y * cbm->bm_w;
 				            unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
 				            for (x = 0; x < 320; x++) {
 				                unsigned char px = sr[(x * cbm->bm_w) / 320];
-				                if (px != 255) dr[x] = px;
+				                if (px != 255 && !(Cockpit_mode == CM_REAR_VIEW && y >= 124 && px == 0)) dr[x] = px;
 				            }
 				        }
 				    }
@@ -2003,7 +2004,7 @@ void game_render_frame_mono(void)
 				        unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
 				        for (x = 0; x < 320; x++) {
 				            unsigned char px = sr[(x * cbm->bm_w) / 320];
-				            if (px != 255) dr[x] = px;
+				            if (px != 255 && !(Cockpit_mode == CM_REAR_VIEW && y >= 124 && px == 0)) dr[x] = px;
 				        }
 				    }
 				}
