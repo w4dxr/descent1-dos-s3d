@@ -100,7 +100,7 @@ int digi_init_digi(void)
         Digi_initialized = 1;
         digi_driver_board = 1;
         sb_digi_set_master_vol(digi_volume);
-        atexit(digi_close);
+        atexit((void (*)(void))digi_close);
         return 0;
     }
     return 1;

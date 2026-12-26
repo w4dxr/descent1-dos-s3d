@@ -132,7 +132,7 @@ void iglasses_init_tracking(int serial_port)
 	UseRtsCts( Iport, 0 );
 	
 	iglasses_headset_installed = 1;
-	atexit( iglasses_close_tracking );
+	atexit((void (*)(void))iglasses_close_tracking);
 
 	while( 1 )	{
 		printf( "." );

@@ -566,7 +566,7 @@ void init_game()
 	ubyte pal[256*3];
 	int pcx_error;
 
-	atexit(close_game);             //for cleanup
+	atexit((void (*)(void))close_game);             //for cleanup
 
 	init_objects();
 
@@ -625,8 +625,68 @@ int max_window_h = 0;
 int last_drawn_cockpit[2] = { -1, -1 };
 
 extern int Rear_view;
+extern int s3d_cockpit_hole_x;
+extern int s3d_cockpit_hole_y;
 
 // This actually renders the new cockpit onto the screen.
+static unsigned char s3d_hud_green_idx(void)
+{
+    extern unsigned char gr_palette[];
+    int i, best = 1, best_score = 0x7fffffff;
+    for (i = 0; i < 255; i++) {
+        int r = gr_palette[i * 3 + 0];
+        int g = gr_palette[i * 3 + 1];
+        int b = gr_palette[i * 3 + 2];
+        int score = (r * 3) + (63 - g) + (b * 3);
+        if (g >= 40 && score < best_score) {
+            best_score = score;
+            best = i;
+        }
+    }
+    return (unsigned char)best;
+}
+
+static void s3d_blit_hud_messages_to_cockpit(unsigned char *buf)
+{
+    extern int HUD_nmessages, hud_first;
+    extern char HUD_messages[4][155];
+    extern grs_font *Gamefonts[];
+    grs_canvas c, *prev = grd_curcanv;
+    grs_font *fnt = Gamefonts[4] ? Gamefonts[4] : (Gamefonts[1] ? Gamefonts[1] : Gamefonts[0]);
+    unsigned char green = s3d_hud_green_idx();
+    int i, y = 20, y_min = 20, y_max = 20;
+    if (!buf || HUD_nmessages < 1 || !fnt) return;
+    if (HUD_nmessages > 4) HUD_nmessages = 4;
+    gr_init_canvas(&c, buf, BM_LINEAR, 320, 200);
+    gr_set_current_canvas(&c);
+    gr_set_curfont(fnt);
+    gr_set_fontcolor(green, 255);
+    for (i = 0; i < HUD_nmessages; i++) {
+        int n = (hud_first + i) % 4;
+        int w = 0, h = 0, aw = 0;
+        const char *msg = HUD_messages[n];
+        if (!msg || !msg[0]) continue;
+        gr_get_string_size((char *)msg, &w, &h, &aw);
+        if (w <= 0) w = (int)strlen(msg) * 6;
+        gr_printf((320 - w) / 2, y, "%s", msg);
+        y += (h > 0 ? h : 7) + 1;
+        y_max = y;
+    }
+    {
+        int py, px;
+        int x0 = 20, x1 = 300;
+        if (y_max > 198) y_max = 198;
+        for (py = y_min; py < y_max; py++) {
+            unsigned char *row = buf + py * 320;
+            for (px = x0; px < x1; px++) {
+                if (row[px] != 255 && row[px] != 0)
+                    row[px] = green;
+            }
+        }
+    }
+    gr_set_current_canvas(prev);
+}
+
 void update_cockpits(int force_redraw)
 {
 	int x, y, w, h;
@@ -637,9 +697,11 @@ void update_cockpits(int force_redraw)
 		return;
 
 	//Redraw the on-screen cockpit bitmaps
-	if (VR_render_mode != VR_NONE && !S3d_active )	return;
-
-	switch( Cockpit_mode )	{
+	if (S3d_active) return;
+	if (VR_render_mode != VR_NONE) return;
+	s3d_cockpit_hole_x = 0;
+	s3d_cockpit_hole_y = 0;
+	switch( Cockpit_mode ) {
 	case CM_FULL_COCKPIT:
 	case CM_REAR_VIEW:
 		gr_set_current_canvas(&VR_screen_pages[VR_current_page]);
@@ -719,7 +781,9 @@ void init_cockpit()
 		bm = &VR_offscreen_buffer->cv_bitmap;
 		bm->bm_flags = BM_FLAG_TRANSPARENT;
 		gr_ibitblt_find_hole_size ( bm, &minx, &miny, &maxx, &maxy );
-		Game_cockpit_copy_code  = gr_ibitblt_create_mask( bm, minx, miny, maxx-minx+1, maxy-miny+1, VR_offscreen_buffer->cv_bitmap.bm_rowsize );
+                s3d_cockpit_hole_x = minx;
+                s3d_cockpit_hole_y = miny;
+		if (!S3d_active) Game_cockpit_copy_code = gr_ibitblt_create_mask( bm, minx, miny, maxx-minx+1, maxy-miny+1, VR_offscreen_buffer->cv_bitmap.bm_rowsize );
 		bm->bm_flags = 0;		// Clear all flags for offscreen canvas
 		game_init_render_sub_buffers( 0, 0, maxx-minx+1, maxy-miny+1 );
 		break;
@@ -1083,7 +1147,7 @@ int set_screen_mode(int sm)
 
 	switch( Screen_mode )	{
 	case SCREEN_MENU:
-		if (S3d_active) s3d_close();
+		if (S3d_active) { s3d_close(); grd_curscreen->sc_mode = -1; }
 
 		if (grd_curscreen->sc_mode != SM_320x200C)	{
 			if (gr_set_mode(SM_320x200C)) Error("Cannot set screen mode for game!");
@@ -1540,7 +1604,6 @@ void game_draw_hud_stuff()
 	}
 
 	render_countdown_gauge();
-
 	if ( Player_num > -1 && Viewer->type==OBJ_PLAYER && Viewer->id==Player_num )	{
 		int	x = 3;
 		int	y = grd_curcanv->cv_bitmap.bm_h;
@@ -1890,6 +1953,7 @@ void game_render_frame_mono(void)
 		gr_set_current_canvas(&Screen_3d_window);
 	}
 
+	if (S3d_enabled && !S3d_active && Screen_mode == SCREEN_GAME) s3d_init();
 	if (S3d_active) {
 		s3d_begin_frame();
 		render_frame(0);
@@ -1898,7 +1962,7 @@ void game_render_frame_mono(void)
 
 		s3d_set_endlevel_active(Endlevel_sequence);
 		s3d_cockpit_active = 0;
-		if (!Endlevel_sequence && (Cockpit_mode == CM_FULL_COCKPIT || Cockpit_mode == CM_STATUS_BAR) && !(Game_mode & GM_MULTI) && grd_curcanv->cv_bitmap.bm_w > 0 && grd_curcanv->cv_bitmap.bm_h > 0) {
+		if (!Endlevel_sequence && (Cockpit_mode == CM_FULL_COCKPIT || Cockpit_mode == CM_STATUS_BAR || Cockpit_mode == CM_REAR_VIEW) && !(Game_mode & GM_MULTI) && grd_curcanv->cv_bitmap.bm_w > 0 && grd_curcanv->cv_bitmap.bm_h > 0) {
 			grs_bitmap *cbm = &GameBitmaps[cockpit_bitmap[Cockpit_mode].index];
 			unsigned char *save_d0 = VR_screen_pages[0].cv_bitmap.bm_data;
 			unsigned char *save_d1 = VR_screen_pages[1].cv_bitmap.bm_data;
@@ -1907,6 +1971,7 @@ void game_render_frame_mono(void)
 			grs_canvas *save_canv = grd_curcanv;
 
 			memset(s3d_cockpit_buf, 255, sizeof(s3d_cockpit_buf));
+				/* handled at 1:1 scale by s3d_blit_hud() */
 			PIGGY_PAGE_IN(cockpit_bitmap[Cockpit_mode]);
 			if (cbm->bm_data && cbm->bm_w > 0 && cbm->bm_h > 0) {
 				int y, x;
@@ -1914,8 +1979,8 @@ void game_render_frame_mono(void)
 				int start_y = (Cockpit_mode == CM_STATUS_BAR) ? (200 - copy_h) : 0;
 				if (cbm->bm_flags & BM_FLAG_RLE) {
 				    grs_bitmap tmp_bm;
-				    unsigned char *tmp_buf = (unsigned char *)malloc((size_t)cbm->bm_w * cbm->bm_h);
-				    if (tmp_buf) {
+				    static unsigned char tmp_buf[320 * 200];
+				    if ((size_t)cbm->bm_w * (size_t)cbm->bm_h <= sizeof(tmp_buf)) {
 				        memset(&tmp_bm, 0, sizeof(tmp_bm));
 				        tmp_bm.bm_w = cbm->bm_w;
 				        tmp_bm.bm_h = cbm->bm_h;
@@ -1924,14 +1989,14 @@ void game_render_frame_mono(void)
 				        tmp_bm.bm_data = tmp_buf;
 				        gr_bm_ubitblt(cbm->bm_w, cbm->bm_h, 0, 0, 0, 0, cbm, &tmp_bm);
 				        for (y = 0; y < copy_h; y++) {
-				            unsigned char *sr = tmp_buf + y * cbm->bm_w;
+				            int src_y = y;
+				            unsigned char *sr = tmp_buf + src_y * cbm->bm_w;
 				            unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
 				            for (x = 0; x < 320; x++) {
 				                unsigned char px = sr[(x * cbm->bm_w) / 320];
-				                if (px != 255) dr[x] = px;
+				                if (px != 255 && !(Cockpit_mode == CM_REAR_VIEW && y >= 124 && px == 0)) dr[x] = px;
 				            }
 				        }
-				        free(tmp_buf);
 				    }
 				} else {
 				    for (y = 0; y < copy_h; y++) {
@@ -1939,7 +2004,7 @@ void game_render_frame_mono(void)
 				        unsigned char *dr = s3d_cockpit_buf + (start_y + y) * 320;
 				        for (x = 0; x < 320; x++) {
 				            unsigned char px = sr[(x * cbm->bm_w) / 320];
-				            if (px != 255) dr[x] = px;
+				            if (px != 255 && !(Cockpit_mode == CM_REAR_VIEW && y >= 124 && px == 0)) dr[x] = px;
 				        }
 				    }
 				}
@@ -1954,23 +2019,31 @@ void game_render_frame_mono(void)
 			if (Newdemo_state == ND_STATE_PLAYBACK)
 				Game_mode = Newdemo_game_mode;
 #endif
-			gauges_reset_s3d_cache();
-			render_gauges();
+			if (Cockpit_mode != CM_REAR_VIEW) {
+				gauges_reset_s3d_cache();
+				render_gauges();
+			}
 #ifndef SHAREWARE
 			if (Newdemo_state == ND_STATE_PLAYBACK)
 				Game_mode = GM_NORMAL;
 #endif
 
-			{
+			if (Cockpit_mode != CM_REAR_VIEW) {
 				static unsigned char rbuf[320 * 200];
 				grs_canvas ret_canv;
 				memset(rbuf, 255, sizeof(rbuf));
 				gr_init_canvas(&ret_canv, rbuf, BM_LINEAR, 320, 200);
 				gr_set_current_canvas(&ret_canv);
 				show_reticle(0);
+				{
+					grs_canvas cd_canv;
+					gr_init_canvas(&cd_canv, s3d_cockpit_buf, BM_LINEAR, 320, 200);
+					gr_set_current_canvas(&cd_canv);
+					render_countdown_gauge();
+				}
 				gr_set_current_canvas(save_canv);
 				{
-					int dy = (Cockpit_mode == CM_STATUS_BAR) ? -14 : 0;
+					int dy = (Cockpit_mode == CM_FULL_COCKPIT) ? -34 : ((Cockpit_mode == CM_STATUS_BAR) ? -14 : 0);
 					int ry, rx;
 					for (ry = 75; ry < 130; ry++) {
 						int ty = ry + dy;

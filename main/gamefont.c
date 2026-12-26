@@ -82,7 +82,7 @@ void gamefont_init()
 	for (i=0; i<MAX_FONTS; i++ )
 		Gamefonts[i] = gr_init_font(Gamefont_filenames[i]);
 
-	atexit( gamefont_close );
+	atexit((void (*)(void))gamefont_close);
 }
 
 
@@ -99,4 +99,4 @@ void gamefont_close()
 	}
 
 }
-
+

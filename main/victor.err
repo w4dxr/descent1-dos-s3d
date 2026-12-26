@@ -1,1 +1,3 @@
-victor.c(205): Warning! W101: Non-portable pointer conversion
+victor.c(205): Warning! W102: Type mismatch (warning)
+victor.c(205): Note! I2003: source conversion type is 'int'
+victor.c(205): Note! I2004: target conversion type is 'PORT *'

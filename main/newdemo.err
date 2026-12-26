@@ -1,4 +1,92 @@
-d:\dev\d1\lib\vecmat.h(237): Warning! W123: '//' style comment continues on next line
-d:\dev\d1\lib\vecmat.h(237): Warning! W123: '//' style comment continues on next line
-d:\dev\d1\lib\vecmat.h(237): Warning! W123: '//' style comment continues on next line
-piggy.h(92): Warning! W123: '//' style comment continues on next line
+newdemo.c(1098): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1098): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1098): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1098): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1099): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1099): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1099): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1099): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1103): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1103): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1103): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1103): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1104): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1104): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1104): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1104): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1129): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1129): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1129): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1129): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1150): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1150): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1150): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1150): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1151): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1151): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1151): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1151): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1161): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1161): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1161): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1161): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1939): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1939): Note! I2003: source conversion type is 'char *'
+newdemo.c(1939): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1939): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(1996): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(1996): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(1996): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(1996): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2056): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2056): Note! I2003: source conversion type is 'char *'
+newdemo.c(2056): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2056): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2057): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2057): Note! I2003: source conversion type is 'char *'
+newdemo.c(2057): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2057): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2143): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2143): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2143): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2143): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2356): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2356): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2356): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2356): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2358): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2358): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2358): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2358): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2378): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2378): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2378): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2378): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2380): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2380): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2380): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2380): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2546): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2546): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2546): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2546): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2548): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2548): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2548): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2548): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2560): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2560): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2560): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2560): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2562): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2562): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2562): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2562): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2972): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2972): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2972): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2972): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)
+newdemo.c(2973): Warning! E1181: Parameter 1, sign specifier mismatch
+newdemo.c(2973): Note! I2003: source conversion type is 'unsigned char *'
+newdemo.c(2973): Note! I2004: target conversion type is 'signed char *'
+newdemo.c(2973): Note! I2002: 'nd_read_byte' defined in: newdemo.c(1015)

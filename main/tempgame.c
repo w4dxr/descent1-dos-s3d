@@ -188,7 +188,7 @@ static char rcsid[] = "$Id: tempgame.c 2.0 1995/02/27 11:28:06 john Exp $";
 #endif
 
 #ifdef EDITOR
-#include "editor\editor.h"
+#include "editor/editor.h"
 #endif
 
 //#define _MARK_ON 1
@@ -342,7 +342,7 @@ void init_game()
 	ubyte pal[256*3];
 	int pcx_error;
 
-	atexit(close_game);             //for cleanup
+	atexit((void (*)(void))close_game);             //for cleanup
 
 	#ifdef VFX
 	if ( FindArg( "-vfx" ) )
@@ -3504,4 +3504,4 @@ void powerup_grab_cheat_all(void)
 	objnum = segp->objects;
 
 	while (
-
+

@@ -217,7 +217,7 @@ void victor_init_tracking(int serial_port)
 //	printf( "Step #3\n" );
 
 	Victor_headset_installed = 1;
-	atexit( victor_close_tracking );
+	atexit((void (*)(void))victor_close_tracking);
 
  	WriteChar( VictorPort, 'A' );		// Absolute coordinate mode
  	WriteChar( VictorPort, 'C' );		// High accuracy mode

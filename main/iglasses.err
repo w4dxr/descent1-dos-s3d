@@ -1,1 +1,3 @@
-iglasses.c(124): Warning! W101: Non-portable pointer conversion
+iglasses.c(124): Warning! W102: Type mismatch (warning)
+iglasses.c(124): Note! I2003: source conversion type is 'int'
+iglasses.c(124): Note! I2004: target conversion type is 'PORT *'

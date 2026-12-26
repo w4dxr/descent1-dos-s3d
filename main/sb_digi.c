@@ -24,7 +24,7 @@ typedef struct {
 static volatile sb_voice_t sb_voices[SB_MAX_VOICES];
 static int sb_initialized = 0;
 static int sb_port = 0x220;
-static int sb_irq  = 7;
+static int sb_irq  = 5;
 static int sb_dma  = 1;
 static int sb_dsp_ver = 0;
 static int sb_stereo = 0;
@@ -73,6 +73,41 @@ static ubyte sb_dsp_read(void)
             return (ubyte)inp(sb_port + 0x0A);
     }
     return 0;
+}
+
+static int sb_try_cfg_file(int *port, int *irq, int *dma)
+{
+    FILE *fp = fopen("descent.cfg", "r");
+    char line[128];
+    int found = 0;
+    if (!fp) return 0;
+    while (fgets(line, sizeof(line), fp)) {
+        unsigned int v;
+        if (sscanf(line, "DigiPort=0x%x", &v) == 1 || sscanf(line, "DigiPort=%u", &v) == 1) {
+            *port = (int)v; found = 1;
+        } else if (sscanf(line, "DigiIrq=%u", &v) == 1) {
+            *irq = (int)v; found = 1;
+        } else if (sscanf(line, "DigiDma=%u", &v) == 1) {
+            *dma = (int)v; found = 1;
+        }
+    }
+    fclose(fp);
+    return found;
+}
+
+static void sb_parse_blaster_into(int *port, int *irq, int *dma)
+{
+    char *env = getenv("BLASTER");
+    char *p;
+    if (!env) return;
+    p = env;
+    while (*p) {
+        if (*p == 'A' || *p == 'a') *port = (int)strtol(p + 1, NULL, 16);
+        else if (*p == 'I' || *p == 'i') *irq = atoi(p + 1);
+        else if (*p == 'D' || *p == 'd') *dma = atoi(p + 1);
+        while (*p && *p != ' ') p++;
+        while (*p == ' ') p++;
+    }
 }
 
 static void sb_parse_blaster(void)
@@ -205,11 +240,44 @@ int sb_digi_init(void)
     if (sb_initialized) return 1;
     memset((void *)sb_voices, 0, sizeof(sb_voices));
 
-    sb_parse_blaster();
-    if (sb_dma < 0 || sb_dma > 3 || sb_dma == 2) sb_dma = 1;
+    {
+    int cfg_port = 0x220, cfg_irq = 5, cfg_dma = 1;
+    int env_port = -1, env_irq = -1, env_dma = -1;
+    int has_cfg = sb_try_cfg_file(&cfg_port, &cfg_irq, &cfg_dma);
+    int tried = 0, ok = 0;
 
-    if (!sb_dsp_reset(sb_port))
+    sb_parse_blaster_into(&env_port, &env_irq, &env_dma);
+
+    /* 1. Try descent.cfg settings first */
+    if (has_cfg) {
+        sb_port = cfg_port;
+        sb_irq  = (cfg_irq > 0) ? cfg_irq : 5;
+        sb_dma  = (cfg_dma >= 0 && cfg_dma <= 3 && cfg_dma != 2) ? cfg_dma : 1;
+        if (sb_dsp_reset(sb_port)) ok = 1;
+        tried = 1;
+    }
+
+    /* 2. Try SET BLASTER environment settings next */
+    if (!ok && (env_port > 0 || env_irq > 0 || env_dma >= 0)) {
+        if (env_port > 0) sb_port = env_port;
+        if (env_irq  > 0) sb_irq  = env_irq;
+        if (env_dma >= 0 && env_dma <= 3 && env_dma != 2) sb_dma = env_dma;
+        if (sb_dsp_reset(sb_port)) ok = 1;
+        tried = 1;
+    }
+
+    /* 3. Fallback to defaults (0x220, IRQ 5, DMA 1) */
+    if (!ok) {
+        sb_port = 0x220;
+        sb_irq  = 5;
+        sb_dma  = 1;
+        if (sb_dsp_reset(sb_port)) ok = 1;
+        tried = 1;
+    }
+
+    if (!tried || !ok)
         return 0;
+}
 
     sb_dsp_write(0xE1);
     sb_dsp_ver  = ((int)sb_dsp_read()) << 8;

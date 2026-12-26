@@ -660,6 +660,7 @@ static char copyright[] = "DESCENT   COPYRIGHT (C) 1994,1995 PARALLAX SOFTWARE C
 #include "3d.h"
 #include "bm.h"
 #include "inferno.h"
+#include "s3d_rend.h"
 #include "error.h"
 #include "cflib.h"
 #include "div0.h"
@@ -1100,12 +1101,32 @@ int find_descent_cd();
 extern int Config_vr_type;
 extern int Config_vr_tracking;
 
+/* === W4DXR_S3D_CLI_FLAGS_V1 === */
+static int s3d_handle_cli_arg(const char *arg) {
+    if (!arg) return 0;
+    if (!strnicmp(arg, "-s3d-res=", 9)) {
+        int w = 0, h = 0;
+        if (sscanf(arg + 9, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
+            s3d_set_res_override(w, h);
+        }
+        return 1;
+    }
+    if (!stricmp(arg, "-s3d-triple"))    { s3d_cli_opts.req_buffers = 3;   return 1; }
+    if (!stricmp(arg, "-s3d-notriple"))  { s3d_cli_opts.req_buffers = 2;   return 1; }
+    if (!stricmp(arg, "-s3d-nouicache")) { s3d_cli_opts.req_ui_cache = 0;  return 1; }
+    if (!stricmp(arg, "-s3d-nofilter"))  { s3d_cli_opts.req_no_filter = 1; return 1; }
+    if (!stricmp(arg, "-nos3d"))         { S3d_enabled = 0; return 1; }
+    return 0;
+}
+
 int main(int argc,char **argv)
 {
+
 	int i,t;
 	ubyte title_pal[768];
 
 	error_init(NULL);
+    { int _i; for (_i = 1; _i < argc; _i++) { (void)s3d_handle_cli_arg(argv[_i]); } }
 
 	setbuf(stdout, NULL);	// unbuffered output via printf
 		

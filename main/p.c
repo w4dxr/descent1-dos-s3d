@@ -732,7 +732,7 @@ init_polygon_models()
 {
 	N_polygon_models = 0;
 
-	atexit(free_polygon_models);
+	atexit((void (*)(void))free_polygon_models);
 
 }
 
@@ -780,4 +780,4 @@ draw_model_picture(int mn,vms_angvec *orient_angles)
 	gr_free_canvas(temp_canv);
 }
 
-
+

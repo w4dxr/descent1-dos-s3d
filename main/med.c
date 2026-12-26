@@ -530,7 +530,7 @@ void init_editor()
 
 	init_autosave();
   
-//	atexit(close_editor);
+//	atexit((void (*)(void))close_editor);
 
 	Clear_window = 1;	//	do full window clear.
 }
@@ -1582,4 +1582,4 @@ int MarkEnd(void)
 	return 1;
 }
 
-
+

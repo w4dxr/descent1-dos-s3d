@@ -72,7 +72,7 @@ static char rcsid[] = "$Id: photos.c 2.1 1995/03/06 15:23:34 john Exp $";
 #include "screens.h"
 #include "segpoint.h"
 
-#include "editor\editor.h"
+#include "editor/editor.h"
 
 extern byte Vertex_active[];	// !0 means vertex is in use, 0 means not in use.
 
@@ -222,4 +222,4 @@ gr_set_current_canvas(photo_canvas);
 
 }
 
-
+
